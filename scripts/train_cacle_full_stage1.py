@@ -25,16 +25,18 @@ if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 
 from data.subgraph_sampling import create_neighbor_loaders, mark_batch_users
-from data.twibot20_full_loader import (
-    TwiBot20FullPaths,
-    build_and_save_twibot20_full_graph,
-    load_full_graph_with_features,
+from data.dataset_loader_factory import (
+    add_dataset_cli_args,
+    build_and_save_full_graph_for_dataset,
+    get_default_graph_path,
+    load_full_graph_with_features_for_dataset,
 )
 from models.hetero_encoder import create_stage1_model
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Train CACL-E-Full stage1 sampled hetero baseline")
+    add_dataset_cli_args(parser)
     parser.add_argument("--raw-data-dir", type=str, required=True)
     parser.add_argument("--graph-path", type=str, default=None)
     parser.add_argument("--build-graph-if-missing", type=int, default=1)
@@ -79,7 +81,7 @@ def set_seed(seed):
 def ensure_graph(args):
     graph_path = args.graph_path
     if graph_path is None:
-        graph_path = os.path.join(ROOT_DIR, "artifacts", "twibot20_full_graph.pt")
+        graph_path = get_default_graph_path(ROOT_DIR, args.dataset)
 
     if os.path.exists(graph_path):
         return graph_path
@@ -89,13 +91,7 @@ def ensure_graph(args):
 
     summary_path = os.path.splitext(graph_path)[0] + "_summary.json"
     os.makedirs(os.path.dirname(graph_path), exist_ok=True)
-    _, summary = build_and_save_twibot20_full_graph(
-        TwiBot20FullPaths(
-            raw_data_dir=args.raw_data_dir,
-            save_graph_path=graph_path,
-            save_summary_path=summary_path,
-        )
-    )
+    _, summary = build_and_save_full_graph_for_dataset(args.dataset, args, graph_path, summary_path)
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return graph_path
 
@@ -197,15 +193,7 @@ def main():
     set_seed(args.seed)
 
     graph_path = ensure_graph(args)
-    graph, feature_summary = load_full_graph_with_features(
-        graph_path=graph_path,
-        raw_data_dir=args.raw_data_dir,
-        processed_user_dir=args.processed_user_dir,
-        processed_user_id_map_path=args.processed_user_id_map_path,
-        processed_des_path=args.processed_des_path,
-        processed_tweet_path=args.processed_tweet_path,
-        tweet_node_dim=args.tweet_node_dim,
-    )
+    graph, feature_summary = load_full_graph_with_features_for_dataset(args.dataset, graph_path, args)
     print(json.dumps(feature_summary, ensure_ascii=False, indent=2))
     if feature_summary.get("des_alignment") == "row-count direct load" or feature_summary.get("tweet_alignment") == "row-count direct load":
         print("[!] Warning: processed tensor is loaded by row-count only. Formal experiments should provide user_id_map for strict alignment.")
