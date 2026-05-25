@@ -293,6 +293,8 @@ def attach_stage1_features(
     processed_des_path=None,
     processed_tweet_path=None,
     processed_user_id_map_path=None,
+    processed_des_user_id_map_path=None,
+    processed_tweet_user_id_map_path=None,
     tweet_node_dim=32,
 ):
     user_ids = list(graph["user"].raw_id)
@@ -306,13 +308,18 @@ def attach_stage1_features(
             processed_tweet_path = os.path.join(processed_user_dir, "tweets_tensor.pt")
         if processed_user_id_map_path is None:
             processed_user_id_map_path = infer_default_user_id_map_path(processed_user_dir)
-    elif processed_user_id_map_path is None:
-        processed_user_id_map_path = infer_user_id_map_from_feature_paths(
-            processed_des_path,
-            processed_tweet_path,
-        )
+    if processed_des_user_id_map_path is None:
+        processed_des_user_id_map_path = processed_user_id_map_path
+    if processed_tweet_user_id_map_path is None:
+        processed_tweet_user_id_map_path = processed_user_id_map_path
 
-    processed_user_id_to_idx = load_user_id_index_map(processed_user_id_map_path)
+    if processed_des_user_id_map_path is None:
+        processed_des_user_id_map_path = infer_user_id_map_from_feature_paths(processed_des_path)
+    if processed_tweet_user_id_map_path is None:
+        processed_tweet_user_id_map_path = infer_user_id_map_from_feature_paths(processed_tweet_path)
+
+    processed_des_user_id_to_idx = load_user_id_index_map(processed_des_user_id_map_path)
+    processed_tweet_user_id_to_idx = load_user_id_index_map(processed_tweet_user_id_map_path)
 
     des_alignment = None
     tweet_alignment = None
@@ -320,9 +327,9 @@ def attach_stage1_features(
     tweet_emb = None
 
     if processed_des_path is not None and os.path.exists(processed_des_path):
-        if processed_user_id_to_idx is not None:
+        if processed_des_user_id_to_idx is not None:
             des_emb_raw = _load_optional_tensor(processed_des_path, expected_rows=None)
-            des_emb, des_alignment = align_tensor_by_user_ids(user_ids, des_emb_raw, processed_user_id_to_idx)
+            des_emb, des_alignment = align_tensor_by_user_ids(user_ids, des_emb_raw, processed_des_user_id_to_idx)
         else:
             des_emb = _load_optional_tensor(processed_des_path, expected_rows=num_users)
     if des_emb is None and processed_des_path is not None and os.path.exists(processed_des_path):
@@ -330,9 +337,9 @@ def attach_stage1_features(
         des_emb = des_emb_raw if des_emb_raw is not None and des_emb_raw.size(0) == num_users else None
 
     if processed_tweet_path is not None and os.path.exists(processed_tweet_path):
-        if processed_user_id_to_idx is not None:
+        if processed_tweet_user_id_to_idx is not None:
             tweet_emb_raw = _load_optional_tensor(processed_tweet_path, expected_rows=None)
-            tweet_emb, tweet_alignment = align_tensor_by_user_ids(user_ids, tweet_emb_raw, processed_user_id_to_idx)
+            tweet_emb, tweet_alignment = align_tensor_by_user_ids(user_ids, tweet_emb_raw, processed_tweet_user_id_to_idx)
         else:
             tweet_emb = _load_optional_tensor(processed_tweet_path, expected_rows=num_users)
     if tweet_emb is None and processed_tweet_path is not None and os.path.exists(processed_tweet_path):
@@ -368,6 +375,8 @@ def attach_stage1_features(
         "des_source": processed_des_path if processed_des_path and os.path.exists(processed_des_path) else None,
         "tweet_source": processed_tweet_path if processed_tweet_path and os.path.exists(processed_tweet_path) else None,
         "processed_user_id_map_path": processed_user_id_map_path if processed_user_id_map_path and os.path.exists(processed_user_id_map_path) else None,
+        "processed_des_user_id_map_path": processed_des_user_id_map_path if processed_des_user_id_map_path and os.path.exists(processed_des_user_id_map_path) else None,
+        "processed_tweet_user_id_map_path": processed_tweet_user_id_map_path if processed_tweet_user_id_map_path and os.path.exists(processed_tweet_user_id_map_path) else None,
         "des_alignment": des_alignment if des_alignment is not None else (
             "row-count direct load" if processed_des_path and os.path.exists(processed_des_path) else "not used"
         ),
@@ -385,6 +394,8 @@ def load_full_graph_with_features(
     processed_des_path=None,
     processed_tweet_path=None,
     processed_user_id_map_path=None,
+    processed_des_user_id_map_path=None,
+    processed_tweet_user_id_map_path=None,
     tweet_node_dim=32,
 ):
     graph = torch.load(graph_path)
@@ -396,6 +407,8 @@ def load_full_graph_with_features(
         processed_des_path=processed_des_path,
         processed_tweet_path=processed_tweet_path,
         processed_user_id_map_path=processed_user_id_map_path,
+        processed_des_user_id_map_path=processed_des_user_id_map_path,
+        processed_tweet_user_id_map_path=processed_tweet_user_id_map_path,
         tweet_node_dim=tweet_node_dim,
     )
     return graph, feature_summary

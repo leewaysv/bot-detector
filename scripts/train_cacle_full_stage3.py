@@ -55,6 +55,8 @@ def parse_args():
     parser.add_argument("--build-graph-if-missing", type=int, default=1)
     parser.add_argument("--processed-user-dir", type=str, default=None)
     parser.add_argument("--processed-user-id-map-path", type=str, default=None)
+    parser.add_argument("--processed-des-user-id-map-path", type=str, default=None)
+    parser.add_argument("--processed-tweet-user-id-map-path", type=str, default=None)
     parser.add_argument("--processed-des-path", type=str, default=None)
     parser.add_argument("--processed-tweet-path", type=str, default=None)
     parser.add_argument("--tweet-node-dim", type=int, default=32)
